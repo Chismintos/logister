@@ -142,25 +142,18 @@ function isFormValid() {
 // ── Login simulado ──
 async function handleLogin() {
   errorMsg.value = ''
-
   if (!isFormValid()) return
 
   isLoading.value = true
-
   try {
-    // Simulamos una llamada a API con un delay
-    await new Promise(resolve => setTimeout(resolve, 1200))
+    await new Promise(resolve => setTimeout(resolve, 1000))
 
-    // Credenciales de prueba
-    const FAKE_USER = { email: 'admin@vue.com', password: 'vue1234' }
+    const userData = authenticate(form.email, form.password)
 
-    if (form.email === FAKE_USER.email && form.password === FAKE_USER.password) {
-      // Login exitoso
-      login(
-        { name: 'Admin', email: form.email },
-        'fake-jwt-token-abc123'
-      )
-      await router.push('/dashboard')
+    if (userData) {
+      login(userData, 'jwt-token-' + Date.now())
+      const redirectTo = route.query.redirect || '/dashboard'
+      await router.push(redirectTo)
     } else {
       errorMsg.value = 'Credenciales incorrectas. Intenta de nuevo.'
     }
