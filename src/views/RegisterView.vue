@@ -174,10 +174,10 @@
             <span class="info-val">{{ form.email }}</span>
           </div>
           <p class="redirect-msg">
-            Redirigiendo al dashboard en
+            Redirigiendo al login en
             <span class="countdown">{{ countdown }}s</span>…
           </p>
-          <RouterLink to="/dashboard" class="btn-submit" style="text-decoration:none; text-align:center;">
+          <RouterLink to="/login-page" class="btn-submit" style="text-decoration:none; text-align:center;">
             Ir ahora →
           </RouterLink>
         </div>
@@ -191,9 +191,11 @@
 import { ref, reactive, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { supabase } from '@/lib/supabaseClient'
+
 
 const router  = useRouter()
-const { register, login, emailExists } = useAuth()
+const { register } = useAuth()
 
 // ── Estado ──
 const form = reactive({ name: '', email: '', password: '', confirm: '' })
@@ -210,9 +212,9 @@ const countdown    = ref(3)
 // ── Progreso ──
 const progressPercent = computed(() => {
   let score = 0
-  if (form.name.length >= 2)                        score += 25
+  if (form.name.length >= 2) score += 25
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) score += 25
-  if (form.password.length >= 6)                    score += 25
+  if (form.password.length >= 6) score += 25
   if (form.confirm && form.confirm === form.password) score += 25
   return score
 })
@@ -221,17 +223,17 @@ const progressPercent = computed(() => {
 const passwordStrength = computed(() => {
   const p = form.password
   let score = 0
-  if (p.length >= 6)               score++
-  if (p.length >= 10)              score++
+  if (p.length >= 6) score++
+  if (p.length >= 10) score++
   if (/[A-Z]/.test(p) && /[0-9]/.test(p)) score++
-  if (/[^A-Za-z0-9]/.test(p))     score++
+  if (/[^A-Za-z0-9]/.test(p)) score++
 
   const levels = [
-    { score: 0, label: '',         color: '#3a3530' },
-    { score: 1, label: 'Débil',    color: '#e07070' },
-    { score: 2, label: 'Regular',  color: '#e8c46e' },
-    { score: 3, label: 'Buena',    color: '#6eb4e8' },
-    { score: 4, label: 'Fuerte',   color: '#6fcf97' },
+    { score: 0, label: '', color: '#3a3530' },
+    { score: 1, label: 'Débil', color: '#e07070' },
+    { score: 2, label: 'Regular', color: '#e8c46e' },
+    { score: 3, label: 'Buena', color: '#6eb4e8' },
+    { score: 4, label: 'Fuerte', color: '#6fcf97' },
   ]
   return levels[score]
 })
@@ -252,8 +254,6 @@ function validateEmail() {
     errors.email = 'El correo es obligatorio.'
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
     errors.email = 'Ingresa un correo válido.'
-  } else if (emailExists(form.email)) {
-    errors.email = 'Este correo ya está registrado.'
   } else {
     errors.email = ''
   }
@@ -285,45 +285,44 @@ function isFormValid() {
   return !errors.name && !errors.email && !errors.password && !errors.confirm
 }
 
-// ── Registro ──
+// ── REGISTRO REAL ──
 async function handleRegister() {
   errorMsg.value = ''
   if (!isFormValid()) return
 
   isLoading.value = true
+
   try {
-    await new Promise(resolve => setTimeout(resolve, 1200))
+    const res = await register(form.name, form.email, form.password)
 
-    const result = register(form.name, form.email, form.password)
-
-    if (!result.ok) {
-      errorMsg.value = result.error
+    if (!res.ok) {
+      errorMsg.value = res.error || 'Error al registrar'
       return
     }
 
-    // Login automático tras registro exitoso
-    login(
-      { name: form.name, email: form.email },
-      'jwt-token-' + Date.now()
-    )
-
+    // ✅ Mostrar pantalla de éxito
     success.value = true
 
-    // Cuenta regresiva y redirección
+    // ✅ IMPORTANTE: cerrar sesión para evitar auto-login
+    await supabase.auth.signOut()
+
+    // ⏳ Cuenta regresiva hacia LOGIN
     const timer = setInterval(() => {
       countdown.value--
+
       if (countdown.value <= 0) {
         clearInterval(timer)
-        router.push('/dashboard')
+        router.push('/login') // 👈 aquí el cambio clave
       }
     }, 1000)
 
+  } catch (err) {
+    errorMsg.value = 'Ocurrió un error inesperado'
   } finally {
     isLoading.value = false
   }
 }
 </script>
-
 <style scoped>
 /* ── PÁGINA ── */
 .register-page {
@@ -492,7 +491,7 @@ async function handleRegister() {
   position: absolute; right: 0.85rem;
   color: #6fcf97; font-size: 0.9rem; pointer-events: none;
 }
-
+ 
 .field-toggle {
   position: absolute; right: 0.75rem;
   background: none; border: none; cursor: pointer;

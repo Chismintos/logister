@@ -55,7 +55,7 @@
               autocomplete="current-password"
               @blur="validatePassword"
             />
-            <button
+            <button 
               type="button"
               class="field-toggle"
               @click="showPassword = !showPassword"
@@ -70,7 +70,7 @@
         <!-- Credenciales de prueba -->
         <div class="hint-box">
           <span class="hint-label">Credenciales de prueba:</span>
-          <code>admin@vue.com</code> / <code>vue1234</code>
+          <code>koko@gmail.com</code> / <code>bettylafea</code>
         </div>
 
         <!-- Botón submit -->
@@ -88,7 +88,6 @@
     </div>
   </div>
 </template>
-
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
@@ -133,30 +132,32 @@ function validatePassword() {
   }
 }
 
-function isFormValid() {
+function isFormValid() { 
   validateEmail()
   validatePassword()
   return !errors.email && !errors.password
 }
 
-// ── Login simulado ──
+// ── LOGIN REAL CON SUPABASE ──
 async function handleLogin() {
   errorMsg.value = ''
   if (!isFormValid()) return
 
   isLoading.value = true
+
   try {
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    const res = await login(form.email, form.password)
 
-    const userData = authenticate(form.email, form.password)
-
-    if (userData) {
-      login(userData, 'jwt-token-' + Date.now())
-      const redirectTo = route.query.redirect || '/dashboard'
-      await router.push(redirectTo)
-    } else {
-      errorMsg.value = 'Credenciales incorrectas. Intenta de nuevo.'
+    if (!res.ok) {
+      errorMsg.value = res.error || 'Credenciales incorrectas'
+      return
     }
+
+    // Redirige después de login
+    await router.push('/dashboard')
+
+  } catch (err) {
+    errorMsg.value = 'Ocurrió un error inesperado'
   } finally {
     isLoading.value = false
   }
