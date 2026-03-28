@@ -84,10 +84,17 @@
           <span v-else class="spinner"></span>
         </button>
 
+        <!-- Enlace mejorado con estilo consistente -->
+        <p class="login-link">
+          ¿Olvidaste tu contraseña?
+          <RouterLink to="/forgot-password" class="link">Recuperar →</RouterLink>
+        </p>
+
       </form>
     </div>
   </div>
 </template>
+
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
@@ -413,5 +420,57 @@ code {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+/* ── LINK MEJORADO ── */
+.login-link {
+  font-size: 0.85rem;
+  color: #5a5550;
+  text-align: center;
+  margin: 0;
+  padding-top: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.link {
+  color: #c8a96e;
+  text-decoration: none;
+  font-weight: 600;
+  position: relative;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.link:hover {
+  color: #e0b87a;
+  transform: translateX(2px);
+}
+
+/* Efecto de subrayado elegante */
+.link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #c8a96e, transparent);
+  transition: width 0.3s ease;
+}
+
+.link:hover::after {
+  width: 100%;
+}
+
+/* Animación sutil para el enlace */
+@keyframes gentlePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+.link:active {
+  transform: scale(0.98);
 }
 </style>
